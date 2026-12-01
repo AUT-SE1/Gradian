@@ -1,7 +1,8 @@
 """R09 static registration integration checks; no live Keycloak/Core claims are made here."""
-from pathlib import Path
+
 import json
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core" / "accounts"
@@ -11,10 +12,14 @@ REALM = ROOT / "keycloak" / "realm-template.json"
 
 
 class R09RegistrationContractTests(unittest.TestCase):
-    def test_public_config_owns_registration_endpoint_and_no_parallel_public_create_route(self) -> None:
+    def test_public_config_owns_registration_endpoint_and_no_parallel_public_create_route(
+        self,
+    ) -> None:
         views = (CORE / "views.py").read_text(encoding="utf-8")
         urls = (CORE / "urls.py").read_text(encoding="utf-8")
-        self.assertIn('"registration_endpoint": (f"{issuer}/protocol/openid-connect/registrations")', views)
+        self.assertIn(
+            '"registration_endpoint": (f"{issuer}/protocol/openid-connect/registrations")', views
+        )
         self.assertNotIn('path("register"', urls)
         self.assertNotIn('path("auth/register"', urls)
 

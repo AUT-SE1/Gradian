@@ -1,6 +1,7 @@
 """Static contract checks for R07 that do not require a running Django/Keycloak stack."""
-from pathlib import Path
+
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTH = ROOT / "core/accounts/authentication.py"

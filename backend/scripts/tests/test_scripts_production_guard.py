@@ -74,9 +74,7 @@ class RenderRealmTests(unittest.TestCase):
         self.assertFalse(self.template["duplicateEmailsAllowed"])
 
         attributes = {attribute["name"]: attribute for attribute in self.profile["attributes"]}
-        self.assertEqual(
-            attributes["username"]["validations"]["pattern"]["pattern"], r"^09\d{9}$"
-        )
+        self.assertEqual(attributes["username"]["validations"]["pattern"]["pattern"], r"^09\d{9}$")
         expected_name_pattern = r"^(?=.*[\p{L}\p{M}])[\p{L}\p{M}\u200c ]+$"
         for field in ("firstName", "lastName"):
             with self.subTest(field=field):

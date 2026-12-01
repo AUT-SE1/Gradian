@@ -1,0 +1,12 @@
+# Read by the secret scan in .github/workflows/ci-cd.yml; adds to gitleaks' default rules.
+[extend]
+useDefault = true
+
+# Service registry keys that contain digits, such as `student.final-exam-12th`, look like generic
+# API keys to the scanner.
+[[allowlists]]
+description = "Service registry keys"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''backend/seed/content/services\.yaml''']
+regexes = ['''^(student|consultant|professor|admin)\.[a-z0-9-]+$''']
