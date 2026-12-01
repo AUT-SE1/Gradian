@@ -303,3 +303,25 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # The one check to require on main. A skipped matrix job reports under its unexpanded name, so
+  # "Team service 3" cannot be required directly. This job runs whatever happened above, because a
+  # skipped required check counts as passed, and fails if any job failed or was cancelled.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs:
+      - changes
+      - backend
+      - backend-integration
+      - team-services
+      - frontend
+      - frontend-tests
+      - team-apps
+      - secret-scan
+      - images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

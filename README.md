@@ -248,3 +248,7 @@ The optional `frontend/docker-compose.teams.yml` builds the ten starter applicat
 cd backend
 make test                    # or: python manage.py test
 ```
+
+## Continuous integration
+
+Every pull request runs `.github/workflows/ci-cd.yml` on GitHub Actions. Jobs your change cannot affect are skipped, and the `CI passed` check sums up the rest: merge only when it is green. To reproduce a failing job, run the command it ran: `make check` or `make itest` from `backend/`, `npm run lint` or `npm run build` from `frontend/`. Each push to `main` also publishes the Core and frontend images to `ghcr.io/aut-se1/gradian-core` and `ghcr.io/aut-se1/gradian-frontend`.
