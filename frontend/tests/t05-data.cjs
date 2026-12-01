@@ -45,8 +45,8 @@ const pass=name=>{results.push(name);console.log('PASS '+name);};
    assert.ok(v.requests.filter(r=>/panel|notifications/.test(r.path)).every(r=>r.auth==='Bearer test-A'));
    assert.equal(v.requests.filter(r=>r.path.endsWith('/panel')).length,1);
    assert.equal(v.requests.filter(r=>r.path.endsWith('/student/dashboard')).length,role==='student'?1:0);
-   if(role==='student'){assert.equal(await v.p.locator('a.student-service-card').count(),8);assert.equal(await v.p.locator('article.student-service-card[aria-disabled]').count(),1);assert.match(await v.p.locator('.student-user-summary small').innerText(),/ریاضی/);}
-   else{assert.ok(await v.p.locator('.management-nav-disabled').count());assert.match(await v.p.locator('.sidebar-countdown-widget').innerText(),/۴۲/);assert.equal(await v.p.locator('.management-empty-canvas').count(),1);}
+   if(role==='student'){await v.p.locator('a.student-service-card').first().waitFor();assert.equal(await v.p.locator('a.student-service-card').count(),8);assert.equal(await v.p.locator('article.student-service-card[aria-disabled]').count(),1);assert.match(await v.p.locator('.student-user-summary small').innerText(),/ریاضی/);}
+   else{await v.p.locator('.management-nav-disabled').first().waitFor();assert.ok(await v.p.locator('.management-nav-disabled').count());assert.match(await v.p.locator('.sidebar-countdown-widget').innerText(),/۴۲/);assert.equal(await v.p.locator('.management-empty-canvas').count(),1);}
    if(role==='counsellor')assert.equal(await v.p.locator('.management-user-summary small').innerText(),'رتبه برتر');
    await v.p.screenshot({path:path.join(output,role+'-1280.png'),fullPage:true});
    await v.p.locator('.portal-bell').click();await v.p.getByText('First notice',{exact:true}).waitFor();assert.equal(await v.p.locator('.portal-notification-list script').count(),0);
