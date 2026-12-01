@@ -196,8 +196,9 @@ expires (at most 10 minutes). Administrators cannot change their own role or sta
     make check    # lint, strict types, fast tests, OpenAPI check
     make perf     # the load test; run it on the machine that will host the system
 
-Continuous integration should run `make check` on every push, and a second job `make itest`
-(it starts the stack). The CI platform is not chosen yet; both are single commands.
+Continuous integration runs `make check` and, as a second job, `make itest` (it starts the stack)
+on every pull request that changes the backend and on every push to `main`, on GitHub Actions
+(`.github/workflows/ci-cd.yml`, DEC-27).
 
 **After adding or changing a model** run `make migrations` and commit the files. The `registry` and
 `panels` apps are new, so run it once before `make start`; `make lint` fails while a migration is
