@@ -1,11 +1,16 @@
 import json
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class RegistrationIdentityRulesTests(unittest.TestCase):
+    realm: ClassVar[dict[str, Any]]
+    profile: ClassVar[dict[str, Any]]
+    attributes: ClassVar[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.realm = json.loads((ROOT / "keycloak" / "realm-template.json").read_text("utf-8"))
