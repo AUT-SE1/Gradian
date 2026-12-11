@@ -457,7 +457,7 @@ Calling a group service's **API** from your own pages also works: send the same
 
 - **Swagger UI** at `http://localhost:8000/api/docs/`: press *Authorize*, choose `keycloakPassword`,
   enter a mobile number and its password. Development only.
-- **Seeded users**: `make users` (in `backend/`) writes `build/credentials/users.csv` with role,
+- **Seeded users**: `make users` from the repository root writes `backend/build/credentials/users.csv` with role,
   name, mobile and password. The first student is `09001000001`, the first admin `09005000001`; the
   password is `SEED_DEFAULT_PASSWORD` from `backend/.env`.
 - **A token from the command line** (development only; this client does not exist in production):
@@ -470,7 +470,7 @@ Calling a group service's **API** from your own pages also works: send the same
 - **A working example**: `make dev-frontend` serves `backend/dev-frontend/` on `localhost:5173`: sign
   in, register, renew, call each endpoint and watch the token events. Its `public/app.js` is short
   enough to read in one sitting.
-- **Run the stack**: `make start` in `backend/`. After changing `FRONTEND_URL` run `make reset`,
+- **Run the stack**: `make start` from the repository root. After changing `FRONTEND_URL` run `make reset`,
   because Keycloak reads it only when it first imports the realm.
 
 ## What to change in the current frontend

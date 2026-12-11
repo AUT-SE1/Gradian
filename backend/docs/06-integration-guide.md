@@ -20,7 +20,7 @@ provider's; you identify people by `sub` and ask Core when you need more.
 
 ## 2. Get your credentials
 
-Run `make users` in `backend/`. It writes `build/credentials/users.csv` (every seeded user with role,
+Run `make users` from the repository root. It writes `backend/build/credentials/users.csv` (every seeded user with role,
 name, mobile number and password) and `build/credentials/services.csv` (`group`, `client_id`,
 `client_secret`; yours is the row with your number, for example `group-3`). The folder is git-ignored:
 never commit a secret.

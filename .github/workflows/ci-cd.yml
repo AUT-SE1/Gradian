@@ -42,6 +42,9 @@ jobs:
           filters: |
             core:
               - '.github/workflows/ci-cd.yml'
+              - 'Makefile'
+              - 'docker-compose.yml'
+              - 'frontend/docker-compose.yml'
               - 'backend/**'
               - '!backend/teams/team[2-9]/**'
               - '!backend/teams/team10/**'
@@ -72,9 +75,6 @@ jobs:
     if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,9 +87,6 @@ jobs:
     if: needs.changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v7
         with:
@@ -98,8 +95,8 @@ jobs:
       - name: Show the stack
         if: failure()
         run: |
-          docker compose ps --all
-          docker compose logs --no-color --timestamps
+          docker compose --env-file backend/.env ps --all
+          docker compose --env-file backend/.env logs --no-color --timestamps
 
   team-services:
     name: Team service ${{ matrix.team }}

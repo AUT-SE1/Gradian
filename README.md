@@ -25,13 +25,19 @@ If something else on your machine already uses these ports (nginx, another Vite/
 ## Prerequisites
 
 - Git
-- Docker with Docker Compose v2 (`docker compose`)
+- Docker with Docker Compose v2.20 or newer (`docker compose`)
 - `make` (recommended)
 - Ports 5173, 8000, 8080 and 5433 free
 
 ## Quick start (first run)
 
-Start the backend **before** the frontend. Each `docker compose up` below keeps running in its terminal; use a separate terminal for each, or add `-d` to run in the background.
+From the repository root, run `make core` to start Core, PostgreSQL, Keycloak, and the React frontend with demo data. Run `make all` to start all ten team backends too. Open http://localhost:5173.
+
+If the frontend or legacy backend from a previous checkout is still running, stop those containers before starting the root stack so it can bind ports 5173 and 8000.
+
+## Manual startup
+
+The root `docker-compose.yml` includes the backend and frontend Compose files. The steps below show how to run those projects individually.
 
 ### 1. Clone
 
@@ -52,7 +58,6 @@ docker network create gradian
 ### 3. Create the `.env` file
 
 ```bash
-cd backend
 make env
 ```
 
@@ -67,7 +72,7 @@ committed; it is rendered from `backend/keycloak/realm-template.json` using the 
 
 ```bash
 make realm
-ls -la build/realm-gradian.json     # must be a regular file, not a directory
+ls -la backend/build/realm-gradian.json     # must be a regular file
 ```
 
 > **Warning:** if you run `docker compose up` before this file exists, Docker creates an empty **directory** with that
@@ -77,13 +82,13 @@ ls -la build/realm-gradian.json     # must be a regular file, not a directory
 ### 5. Start the backend
 
 ```bash
-docker compose up -d --build
+docker compose --env-file backend/.env -f backend/docker-compose.yml up -d --build
 ```
 
 Keycloak needs up to a minute to become ready. Check:
 
 ```bash
-docker compose ps                                  # core, db and keycloak should be healthy
+docker compose --env-file backend/.env -f backend/docker-compose.yml ps
 curl -I http://localhost:8000
 curl -I http://localhost:8080/realms/gradian       # must return 200 OK
 ```
@@ -102,47 +107,33 @@ Open http://localhost:5173. The first build takes a few minutes.
 More frontend docs: [`frontend/README.md`](frontend/README.md) and
 [`frontend/GRADIAN_FRONTEND_PROJECT_GUIDE.md`](frontend/GRADIAN_FRONTEND_PROJECT_GUIDE.md).
 
-### Shortcut: one command with demo data
-
-From `backend/`, `make start` runs the whole sequence (seed data, realm, services, bootstrap) and creates the demo users:
-
-```bash
-make start
-```
-
 ## Stopping and resetting
 
-```bash
-cd backend  && docker compose down
-cd frontend && docker compose down
-```
+Run `make stop` from the root to stop the stack, or `make down` to remove its containers and keep the data. `make reset` deletes the stack volumes, including PostgreSQL and Keycloak data, then starts the stack with fresh demo data.
 
-To also delete the database and Keycloak data (for example to force the realm to be imported again), use `-v`.
-**This deletes all local data.**
+For projects started individually, run:
 
 ```bash
-cd backend && docker compose down -v
+docker compose --env-file backend/.env -f backend/docker-compose.yml down
+docker compose -f frontend/docker-compose.yml down
 ```
 
 ## Make targets
 
-Run these from `backend/`. Older versions of this README listed `make all`, `make 3`, `make teams 1 6 5` and
-`make down`; those targets do not exist in the current Makefile and fail with `No rule to make target`.
+Run these from the repository root:
 
 | Command | Description |
 |---|---|
+| `make all` | Start Core, frontend, and all ten teams with demo data |
+| `make core` | Start Core and frontend with demo data |
+| `make 3` or `make teams 1 6 5` | Start Core, frontend, and the specified teams with demo data |
 | `make env` | Create every missing `.env` from its `.env.example`, with fresh secrets |
-| `make realm` | Render `build/realm-gradian.json`, the Keycloak import file |
-| `make up` | Create `.env` files and the realm, then start core, Keycloak, the database and the team services |
-| `make start` | Everything above plus demo data and users (`seed realm up bootstrap`) |
-| `make users` | Write the seeded users' sign-in details and group service credentials to `build/credentials/` |
+| `make up` | Prepare the environment and realm, then start Core and frontend. Pass `TEAMS="1 6 5"` to include teams. |
+| `make start` | Run `make up` and load demo data and users |
 | `make test` | Run the tests |
-| `make logs` | Same as `docker compose logs -f` |
+| `make logs` | Follow the combined Core and frontend stack logs |
 
-List all targets with `grep -E '^[a-zA-Z_-]+:.*##' Makefile`.
-
-> `make core` does nothing (`Nothing to be done for 'core'`) because a directory named `core/` exists and the target is
-> not declared `.PHONY`. Use `docker compose` or one of the targets above.
+Use `make help` for all targets, including backend development commands. To inspect the combined Compose project directly, run `docker compose --env-file backend/.env ps`.
 
 ## Signing in
 
@@ -162,7 +153,7 @@ Keycloak admin console: http://localhost:8080 (`KEYCLOAK_ADMIN_USER` / `KEYCLOAK
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `no configuration file provided: not found` | You are in a folder without a `docker-compose.yml` | `cd` into `backend/` or `frontend/`; there is no compose file at the repository root |
+| `no configuration file provided: not found` | You are in a folder without a `docker-compose.yml` | Run from the repository root or pass the Compose file with `-f` |
 | `network gradian declared as external, but could not be found` | The network was never created | `docker network create gradian` |
 | `port is already allocated`, or `curl` to a port fails | Another program holds the port, or nothing is running | `sudo ss -ltnp \| grep -E ':(5173\|8000\|8080\|5433)\b'` and `docker ps`; stop the conflicting service (`docker stop <name>`, `sudo systemctl stop nginx`, ...) |
 | `localhost:5173` shows a different project | A container or dev server from another project is on that port | Same as above; open the page in a private window to rule out browser cache |
@@ -174,12 +165,9 @@ Keycloak admin console: http://localhost:8080 (`KEYCLOAK_ADMIN_USER` / `KEYCLOAK
 ### Fixing a missing realm (404 on `/realms/gradian`)
 
 ```bash
-cd backend
-docker compose down -v
-sudo rm -rf build/realm-gradian.json     # in case Docker created a directory
-make realm                               # if this fails with "permission denied": sudo chown -R $USER:$USER build
-ls -la build/realm-gradian.json          # must be a file, not a directory
-docker compose up -d --build
+docker compose --env-file backend/.env down -v
+sudo rm -rf backend/build/realm-gradian.json     # in case Docker created a directory
+make up
 curl -I http://localhost:8080/realms/gradian    # must return 200
 ```
 
@@ -245,10 +233,9 @@ The optional `frontend/docker-compose.teams.yml` builds the ten starter applicat
 ## Tests
 
 ```bash
-cd backend
-make test                    # or: python manage.py test
+make test
 ```
 
 ## Continuous integration
 
-Every pull request runs `.github/workflows/ci-cd.yml` on GitHub Actions. Jobs your change cannot affect are skipped, and the `CI passed` check sums up the rest: merge only when it is green. To reproduce a failing job, run the command it ran: `make check` or `make itest` from `backend/`, `npm run lint` or `npm run build` from `frontend/`. Each push to `main` also publishes the Core and frontend images to `ghcr.io/aut-se1/gradian-core` and `ghcr.io/aut-se1/gradian-frontend`.
+Every pull request runs `.github/workflows/ci-cd.yml` on GitHub Actions. Jobs your change cannot affect are skipped, and the `CI passed` check sums up the rest. To reproduce a failing job, run `make check` or `make itest` from the repository root, or `npm run lint` or `npm run build` from `frontend/`. Each push to `main` also publishes the Core and frontend images to `ghcr.io/aut-se1/gradian-core` and `ghcr.io/aut-se1/gradian-frontend`.
