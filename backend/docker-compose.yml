@@ -83,7 +83,7 @@ services:
       target: dev
       additional_contexts:
         packages: ./packages
-    volumes: [".:/repo", "./packages:/packages"]
+    volumes: [".:/repo", "./packages:/packages", "../Makefile:/Makefile:ro"]
     working_dir: /repo/core
     environment:
       DJANGO_SETTINGS_MODULE: gradian.settings_test

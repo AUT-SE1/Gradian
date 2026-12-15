@@ -1,7 +1,7 @@
 # Contributing
 
 Rules for working on the Core Service (`core/`) and the repository scripts (`scripts/`), both in the
-`backend/` folder of the monorepo. Run `make` from `backend/`.
+`backend/` folder of the monorepo. Run `make` from the repository root.
 Requirements, design and decisions live in [`docs/`](docs/); this file is only
 about how we write and check code.
 

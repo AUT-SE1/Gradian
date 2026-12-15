@@ -4,12 +4,12 @@ A throwaway page for trying the sign-in flow and the API by hand. It is **not** 
 is never deployed. It uses the same library (`oidc-client-ts`) and the same steps as
 `docs/05-frontend-guide.md`, so what works here works in the React app.
 
-    make dev-frontend        # in backend/; starts the system if needed
+    make dev-frontend        # from the repository root
     open http://localhost:5173
 
 It is served on port 5173, the origin Keycloak already allows (`FRONTEND_URL`), and `/api/` is
-proxied to Core, so the browser sees one origin. Stop it with `make stop`. Do not run it together
-with the real frontend: both want port 5173.
+proxied to Core, so the browser sees one origin. `make dev-frontend` switches port 5173 to the tester.
+Run `make up` to switch back to the React app or `make stop` to stop the stack.
 
 What to try, in order:
 

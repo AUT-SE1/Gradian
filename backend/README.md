@@ -38,13 +38,12 @@ Python tooling and the services run in containers, so your own Python version do
 
 ## Run
 
-Everything is a `make` target. The main ones, each a short name for a sequence of steps (`make help`
-shows them and the steps they are made of):
+Run the Make targets from the repository root. `make help` lists the main commands and each setup step.
 
 | Command | What it does |
 | --- | --- |
 | `make start` | Everything, with demo data: `.env` files, user fixture, realm file, containers, migrations |
-| `make stop` | Remove the containers, keep the data |
+| `make stop` | Stop the containers and keep the data |
 | `make reset` | Wipe the database and Keycloak data, then `start` again |
 | `make check` | Lint, strict types, fast tests and the OpenAPI check: run before every push |
 | `make itest` | Start the system if needed, then the tests that use it |
@@ -60,7 +59,7 @@ shows them and the steps they are made of):
 `make format` applies formatting.
 
 `make start` creates every missing `.env` from its `.env.example` with fresh secrets (existing
-files are never overwritten). Edit the root `.env` for passwords, the public URL and `FRONTEND_URL`,
+files are never overwritten). Edit `backend/.env` for passwords, the public URL and `FRONTEND_URL`,
 then `make reset`: Keycloak reads the realm only when it first imports it. A required variable that
 is missing stops startup with a message naming it.
 
