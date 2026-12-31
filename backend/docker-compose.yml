@@ -54,7 +54,7 @@ services:
       additional_contexts:
         packages: ./packages
     env_file: .env
-    volumes: ["./core:/app", "./packages:/packages", ".:/repo:ro"]
+    volumes: ["./core:/app", "./packages:/packages", ".:/repo:ro", "../teams:/teams:ro"]
     ports: ["${CORE_PORT}:8000"]
     depends_on:
       db: {condition: service_healthy}

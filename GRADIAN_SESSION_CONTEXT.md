@@ -64,7 +64,7 @@
 - package manager: npm؛ `package-lock.json` موجود است.
 - UI عمدتاً CSS اختصاصی است؛ Tailwind، Redux و کتابخانه UI تازه بدون نیاز واقعی اضافه نشوند.
 - Backend: Django/DRF، PostgreSQL 17 و Keycloak 26.0 در Docker Compose؛ نسخه دقیق Python/Django از Dockerfile و requirements آخرین کد خوانده شود. Dockerfile مرجع Python 3.13-slim است.
-- پوشه‌های اصلی: `frontend/` و `backend/` در ریشه Gradian؛ تیم‌ها زیر `backend/teams/team1` تا `team10`.
+- پوشه‌های اصلی: `frontend/`، `backend/` و `teams/` در ریشه Gradian؛ هر تیم در `teams/teamN/` دو پوشهٔ `backend/` و `frontend/` دارد.
 - شبکه مشترک Docker: `gradian` با external=true.
 
 ### نقاط مهم فرانت‌اند

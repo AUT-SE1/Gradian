@@ -19,19 +19,19 @@ frontend team's guide is [docs/05-frontend-guide.md](../docs/05-frontend-guide.m
 
 ## Install in a service of this repository (Docker)
 
-The skeletons in `teams/teamN/` already do this. Compose passes this folder as a named build
+The skeletons in `teams/teamN/backend/` already do this. Compose passes this folder as a named build
 context, and the Dockerfile installs from it:
 
 ```yaml
-# teams/teamN/docker-compose.yml
+# teams/teamN/docker-compose.yml (backend service)
 build:
-  context: .
+  context: ./backend
   additional_contexts:
-    packages: ../../packages
+    packages: ../../backend/packages
 ```
 
 ```dockerfile
-# teams/teamN/Dockerfile
+# teams/teamN/backend/Dockerfile
 COPY --from=packages . /tmp/packages
 RUN pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir /tmp/packages/gradian-keycloak /tmp/packages/gradian-auth

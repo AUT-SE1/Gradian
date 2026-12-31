@@ -1,0 +1,23 @@
+# Team 1: University entrance exam simulation. Port 8001.
+# Run from the repo root with `make 1`, or alone here with `docker compose up --build`
+# (needs `docker network create gradian` once and backend/.env copied from backend/.env.example).
+name: gradian-team1
+services:
+  team1:
+    build:
+      context: ./backend
+      additional_contexts:
+        packages: ../../backend/packages
+    env_file: ./backend/.env
+    volumes: ["./backend:/app"]
+    # Bound to localhost only: this is a development service. The service validates every token itself.
+    ports: ["127.0.0.1:8001:8001"]
+  team1-frontend:
+    build: ./frontend
+    ports:
+      - "${TEAM_FRONTEND_PORT:-8101}:80"
+
+networks:
+  default:
+    name: gradian
+    external: true

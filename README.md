@@ -6,8 +6,9 @@ Django backend, Keycloak for authentication (the username is the phone number, e
 
 | Folder | Contents |
 |---|---|
-| `backend/` | Django core, Keycloak, PostgreSQL and the team services (`backend/teams/teamN/`) |
-| `frontend/` | Main React app and the independent team apps (`frontend/teams/teamN`) |
+| `backend/` | Django core, Keycloak, PostgreSQL |
+| `frontend/` | Main React app |
+| [`teams/teamN/`](teams/README.md) | Each team’s Django service in `backend/` and starter app in `frontend/` |
 | `docs/`, `scripts/` | Documentation and helper scripts |
 
 ## Ports
@@ -18,7 +19,8 @@ Django backend, Keycloak for authentication (the username is the phone number, e
 | 8000 | Main backend (core) |
 | 8080 | Keycloak (auth) |
 | 5433 | PostgreSQL (bound to `127.0.0.1` only) |
-| 8001–8010 | Team 1–10 services (localhost only; see `TEAM_SERVICES` in `gradian/settings.py`) |
+| 8001–8010 | Team 1–10 Django services (localhost only) |
+| 8101–8110 | Team 1–10 frontends |
 
 If something else on your machine already uses these ports (nginx, another Vite/Docker project, ...), stop it first. See [Troubleshooting](#troubleshooting).
 
@@ -31,7 +33,7 @@ If something else on your machine already uses these ports (nginx, another Vite/
 
 ## Quick start (first run)
 
-From the repository root, run `make core` to start Core, PostgreSQL, Keycloak, and the React frontend with demo data. Run `make all` to start all ten team backends too. Open http://localhost:5173.
+From the repository root, run `make core` to start Core, PostgreSQL, Keycloak, and the React frontend with demo data. Run `make all` to start all ten team backends and frontends too. Open http://localhost:5173.
 
 If the frontend or legacy backend from a previous checkout is still running, stop those containers before starting the root stack so it can bind ports 5173 and 8000.
 
@@ -195,40 +197,35 @@ Feature endpoints are placeholders (`views.feature`). Replace them with real vie
 
 ## Team services (simplified microservices)
 
-Each `backend/teams/teamN/` is its own Django project (`config/` + `core` app) with its own Dockerfile,
-docker-compose, `.env` and SQLite database. Teams never handle login themselves:
-
-```
-client -> core /api/teams/N/<path>   (checks the Keycloak token)
-       -> teamN:800N/<path>           with headers X-User-Phone, X-User-Role, Authorization
-```
-
-Read the user with `current_user(request)` in `teams/teamN/core/views.py`. Team ports are bound to `127.0.0.1`
-because the service trusts those headers, so always go through the gateway.
+Each `teams/teamN/backend/` is its own Django project (`config/` + `core` app) with its own Dockerfile,
+`.env` and SQLite database. The team’s `docker-compose.yml` starts both the backend and frontend. Each service validates Keycloak access tokens using the shared
+`gradian-auth` package. Read the caller with `current_principal(request)` in
+`teams/teamN/backend/core/views.py`. Team ports are bound to `127.0.0.1`.
 
 Run one team on its own:
 
 ```bash
 docker network create gradian        # if you have not already
-cd backend/teams/teamN
-cp .env.example .env
-docker compose up --build
+make env
+cd teams/team1
+docker compose --env-file frontend/.env up --build
 ```
 
 ## Independent frontend team applications
 
 The shared React application lives in `frontend/src`. Each project group also has an independent frontend application
-in `frontend/teams/teamN`. A team may use React, Angular, Vue, Svelte or plain HTML/CSS/JavaScript. The shell opens the
+in `teams/teamN/frontend`. A team may use React, Angular, Vue, Svelte or plain HTML/CSS/JavaScript. The shell opens the
 URL from the Core Service registry, and the team application authenticates with Keycloak using Authorization Code +
 PKCE before calling its backend service.
 
 ```bash
 cd frontend
 npm run teams:check          # validate the team application contract
-npm run build:teams          # after installing dependencies in the team folders
+for app in ../teams/team*/frontend; do npm ci --prefix "$app"; done
+npm run build:teams
 ```
 
-The optional `frontend/docker-compose.teams.yml` builds the ten starter applications on ports 8101–8110.
+Run `make teams 1 3` from the repository root to start the shared stack and both apps for each selected team. The starter frontends for Teams 1 and 3 use ports 8101 and 8103 by default.
 
 ## Tests
 

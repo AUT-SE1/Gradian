@@ -1,7 +1,7 @@
 """Needs the running stack: `make itest` starts it and runs these.
 
-The reference group service is the skeleton in `teams/team1`, started for the duration of the
-class and given its own client, `group-1`.
+The tests start `teams/team1/backend` as the reference service for the duration of the class
+with its own client, `group-1`.
 """
 
 import os
@@ -95,7 +95,7 @@ class ReferenceServiceTests(IntegrationTestCase):
         }
         workdir = Path(tempfile.mkdtemp(prefix="reference-service-"))
         cls.addClassCleanup(shutil.rmtree, workdir, ignore_errors=True)
-        source = REPO_ROOT / "teams" / f"team{GROUP}"
+        source = REPO_ROOT.parent / "teams" / f"team{GROUP}" / "backend"
         # A copy: the repository is mounted read-only, and runserver opens its SQLite file.
         shutil.copytree(
             source,

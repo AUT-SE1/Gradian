@@ -1,0 +1,23 @@
+# Team 9: Smart university/major selection. Port 8009.
+# Run from the repo root with `make 9`, or alone here with `docker compose up --build`
+# (needs `docker network create gradian` once and backend/.env copied from backend/.env.example).
+name: gradian-team9
+services:
+  team9:
+    build:
+      context: ./backend
+      additional_contexts:
+        packages: ../../backend/packages
+    env_file: ./backend/.env
+    volumes: ["./backend:/app"]
+    # Bound to localhost only: this is a development service. The service validates every token itself.
+    ports: ["127.0.0.1:8009:8009"]
+  team9-frontend:
+    build: ./frontend
+    ports:
+      - "${TEAM_FRONTEND_PORT:-8109}:80"
+
+networks:
+  default:
+    name: gradian
+    external: true

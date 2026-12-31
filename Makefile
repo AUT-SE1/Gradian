@@ -47,8 +47,8 @@ else
   endif
 endif
 
-ALL_ENVS := $(CORE_ENV) $(foreach n,$(ALL_TEAMS),backend/teams/team$(n)/.env)
-team_cmd  = $(COMPOSE) -f backend/teams/team$(1)/docker-compose.yml
+ALL_ENVS := $(CORE_ENV) $(foreach n,$(ALL_TEAMS),$(addprefix teams/team$(n)/,backend/.env frontend/.env))
+team_cmd  = $(COMPOSE) --env-file teams/team$(1)/frontend/.env -f teams/team$(1)/docker-compose.yml
 team_each = @set -e; for n in $(1); do echo "==> team $$n: $(2)"; $(call team_cmd,$$n) $(2); done
 
 .PHONY: help all core teams start stop down reset check itest users format logs shell django-shell manage \
