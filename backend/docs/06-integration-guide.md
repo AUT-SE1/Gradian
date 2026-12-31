@@ -55,7 +55,7 @@ def my_view(request):
     ...
 ```
 
-The skeletons in `teams/teamN/` are working examples (`/`, `/staff` for a role-restricted endpoint,
+The skeletons in `teams/teamN/backend/` are working examples (`/`, `/staff` for a role-restricted endpoint,
 `/health`). Details, Django REST Framework, tests and the Docker setup are in the
 [gradian-auth guide](../packages/gradian-auth/README.md) and the
 [packages index](../packages/README.md).
@@ -126,7 +126,7 @@ def my_page(request):
 The settings (`GRADIAN_SERVICE_URL`, `GRADIAN_FRONTEND_URL`, `KEYCLOAK_CLIENT_SECRET` and the rest) and
 what the code guarantees are in the
 [gradian-auth guide](../packages/gradian-auth/README.md#pages-reached-by-redirect-single-sign-on). The
-skeletons in `teams/teamN/` already do it: open `http://localhost:800N/app` after signing in at the
+skeletons in `teams/teamN/backend/` already do it: open `http://localhost:800N/app` after signing in at the
 panel and you land on the page signed in, without a login form.
 
 Your service signs people in with its own client `group-N`, whose secret is in `services.csv`. Keycloak

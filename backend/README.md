@@ -29,7 +29,7 @@ Documentation lives in [`docs/`](docs/): [requirements](docs/01-requirements.md)
 | 8080 | Keycloak |
 | 8000 | Core Service (`core/`) |
 | 5432 | PostgreSQL (localhost only) |
-| 8001-8010 | Team services in `teams/teamN/` (localhost only) |
+| 8001-8010 | Team services in `../teams/teamN/backend/` (localhost only) |
 
 ## Requirements on your machine
 
@@ -186,7 +186,7 @@ expires (at most 10 minutes). Administrators cannot change their own role or sta
     packages/        gradian-keycloak, gradian-auth, gradian-testing: shared code, installed by Core and by every group service (see packages/README.md)
     scripts/         seed_generate.py, seed_credentials.py, render_realm.py, check_env_example.py, req_coverage.py, wait_for.sh, ...
     docs/            requirements, design, decisions, test plan, guides for the frontend team and for groups
-    teams/           the ten team service skeletons (see below)
+    ../teams/        the ten team projects (see below)
 
 ## Test
 
@@ -203,12 +203,13 @@ on every pull request that changes the backend and on every push to `main`, on G
 `panels` apps are new, so run it once before `make start`; `make lint` fails while a migration is
 missing.
 
-## Team services (`teams/`)
+## Team services (`../teams/`)
 
-Each `teams/teamN/` is a separate Django project with its own Dockerfile, compose file and `.env`.
+Each `../teams/teamN/backend/` is a separate Django project with its own Dockerfile and `.env`.
+The Compose file in `../teams/teamN/` starts this service and its frontend together.
 Per the design (DES-REG-05) a group service validates the Keycloak access token itself and checks
 that `aud` contains its own client id; the Core Service does not proxy requests or set `X-User-*`
-headers. The skeletons in `teams/` do this with the shared [`packages/`](packages/README.md): each
+headers. The skeletons in `../teams/` do this with the shared [`packages/`](packages/README.md): each
 sets `KEYCLOAK_CLIENT_ID=group-N` in its `.env` (copy the other Keycloak lines from `.env.example`;
 an existing `.env` is never overwritten, so add them by hand) and reads the caller with
 `current_principal(request)`. Start with the [gradian-auth guide](packages/gradian-auth/README.md).

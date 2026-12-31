@@ -30,7 +30,7 @@ core/<app>/tests/
     integration/test_*.py      # INTEG, every class tagged "integration"
 core/tests/helpers/
     seed.py                    # the demo content of seed/ built in memory for fast tests
-    repo.py                    # reaching scripts/ and teams/ from integration tests
+    repo.py                    # reaching scripts/ and ../teams/ from integration tests
     base.py                    # ApiTestCase: fake key set and a stubbed Admin API client
     keycloak.py                # real-token helper and temporary-user helper
 core/tests/test_access_matrix.py    # AC-ACCESS: every cell and the three extra cases

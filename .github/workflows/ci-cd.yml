@@ -46,28 +46,27 @@ jobs:
               - 'docker-compose.yml'
               - 'frontend/docker-compose.yml'
               - 'backend/**'
-              - '!backend/teams/team[2-9]/**'
-              - '!backend/teams/team10/**'
+              - 'teams/team1/backend/**'
             team_services:
               - '.github/workflows/ci-cd.yml'
-              - 'backend/teams/**'
+              - 'teams/*/docker-compose.yml'
+              - 'teams/*/backend/**'
+              - 'teams/*/frontend/**'
               - 'backend/packages/**'
             frontend:
               - '.github/workflows/ci-cd.yml'
               - 'frontend/**'
-              - '!frontend/teams/**'
               - 'backend/seed/**'
               - 'backend/scripts/seed_generate.py'
             team_apps:
               - '.github/workflows/ci-cd.yml'
-              - 'frontend/teams/**'
+              - 'teams/*/frontend/**'
               - 'frontend/scripts/*-teams.mjs'
             images:
               - '.github/workflows/ci-cd.yml'
               - 'backend/core/**'
               - 'backend/packages/**'
               - 'frontend/**'
-              - '!frontend/teams/**'
 
   backend:
     name: Backend (make check)
@@ -110,13 +109,13 @@ jobs:
         team: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     defaults:
       run:
-        working-directory: backend/teams/team${{ matrix.team }}
+        working-directory: teams/team${{ matrix.team }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: docker network create gradian
-      - run: cp .env.example .env
+      - run: cp backend/.env.example backend/.env
       - run: docker compose build
       - run: docker compose run --rm -T team${{ matrix.team }} python manage.py check
       - run: docker compose run --rm -T team${{ matrix.team }} python manage.py test
@@ -222,10 +221,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/teams/*/package-lock.json
+          cache-dependency-path: teams/*/frontend/package-lock.json
       - run: npm run teams:check
       - name: Install each team's dependencies
-        run: for team in teams/team*/; do npm ci --prefix "$team" --no-audit --no-fund; done
+        run: for team in ../teams/team*/frontend/; do npm ci --prefix "$team" --no-audit --no-fund; done
       - run: npm run build:teams
 
   # SYS-OPS-05: no secret is committed, in any commit.
