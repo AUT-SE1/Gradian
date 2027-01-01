@@ -33,7 +33,7 @@ from django.core.signing import BadSignature
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 
 from gradian_auth.authenticate import authenticate_token
-from gradian_auth.cookies import TOKEN_COOKIE
+from gradian_auth.cookies import LOGOUT_COOKIE, TOKEN_COOKIE
 from gradian_auth.errors import (
     ApiError,
     IdentityProviderUnavailableError,
@@ -202,6 +202,7 @@ def callback(request: HttpRequest) -> HttpResponse:
         samesite="Lax",
         secure=_secure_cookies(),
     )
+    response.delete_cookie(LOGOUT_COOKIE)
     response.delete_cookie(STATE_COOKIE)
     return response
 
@@ -214,6 +215,9 @@ def logout(request: HttpRequest) -> HttpResponse:
     )
     response = HttpResponseRedirect(f"{config.issuer}/protocol/openid-connect/logout?{query}")
     response.delete_cookie(TOKEN_COOKIE)
+    response.set_cookie(
+        LOGOUT_COOKIE, "team", max_age=600, samesite="Lax", secure=_secure_cookies()
+    )
     return response
 
 

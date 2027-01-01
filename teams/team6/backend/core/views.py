@@ -1,10 +1,15 @@
+from urllib.parse import urlencode
+
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.utils.html import format_html
-
+from django.shortcuts import redirect
+from django.views.decorators.cache import never_cache
 from gradian_auth.decorators import current_principal, require_page_user, require_user
 from gradian_auth.oidc import panel_url
 from gradian_auth.principals import UserPrincipal
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
 TEAM = 6
 SERVICE = "books"
@@ -37,22 +42,42 @@ def staff(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"team": TEAM, "area": "staff"})
 
 
+SERVICES = {
+    "student.marketplace": "خرید و فروش منابع و کتاب",
+    "consultant.resources-hub": "هاب منابع و جزوات کنکور",
+    "professor.resources-hub": "هاب منابع و جزوات کنکور",
+    "admin.store-management": "مدیریت محصولات فروشگاه",
+}
+
+
+def selected_service(request, role):
+    key = request.GET.get("service")
+    if key is not None and (key not in SERVICES or key.split(".")[0] != role):
+        raise PermissionDenied
+    return key
+
+
+@never_cache
 @require_page_user()
 def app(request: HttpRequest) -> HttpResponse:
-    """A page of this service. A person who arrives from the panel without being signed in here is
-    sent to Keycloak and comes straight back (single sign-on)."""
     principal = current_principal(request)
-    if not isinstance(principal, UserPrincipal):
-        raise PermissionDenied
-    return HttpResponse(
-        format_html(
-            '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>{}</title>'
-            "<h1>{}</h1><p>سلام {}، نقش شما: {}.</p>"
-            '<p><a href="{}">بازگشت به پنل</a> · <a href="/auth/logout">خروج</a></p></html>',
-            SERVICE,
-            f"سرویس گروه {TEAM}",
-            principal.identity.first_name,
-            principal.panel,
-            panel_url(principal),
-        )
+    key = selected_service(request, principal.panel)
+    query = "?" + urlencode({"service": key}) if key else ""
+    return redirect(settings.TEAM_FRONTEND_URL + "/" + query)
+
+
+@never_cache
+@api_view(["GET"])
+def me(request):
+    """Return the authenticated user's display data for this team."""
+    user = request.user
+    key = selected_service(request, user.panel)
+    return Response(
+        {
+            "name": f"{user.identity.first_name} {user.identity.last_name}",
+            "role": user.panel,
+            "team": TEAM,
+            "service": SERVICES[key] if key else SERVICE,
+            "panel_url": panel_url(user),
+        }
     )

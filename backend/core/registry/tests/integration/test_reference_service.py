@@ -28,6 +28,7 @@ from tests.helpers.keycloak import password_token, service_token
 from tests.helpers.repo import REPO_ROOT, group_service_secret
 
 GROUP = 1
+TEAM_UI = "http://localhost:8101/"
 CHECKER = REPO_ROOT / "scripts" / "check_service.py"
 CHECK_ARGS = [
     "--group",
@@ -91,6 +92,7 @@ class ReferenceServiceTests(IntegrationTestCase):
                 GROUP, env.require("SEED_DEFAULT_PASSWORD")
             ),
             "GRADIAN_SERVICE_URL": cls.url,
+            "TEAM_FRONTEND_URL": TEAM_UI,
             "GRADIAN_FRONTEND_URL": settings.FRONTEND_URL,
         }
         workdir = Path(tempfile.mkdtemp(prefix="reference-service-"))
@@ -217,32 +219,37 @@ class ReferenceServiceTests(IntegrationTestCase):
         browser.sign_in_at_keycloak(
             student.mobile, env.require("SEED_DEFAULT_PASSWORD"), settings.FRONTEND_URL
         )
-        page = browser.get(f"{self.url}/app")
-        self.assertEqual(page.status, 200, page.hops)
-        self.assertIn(student.first_name, page.text)
-        self.assertIn(f"{settings.FRONTEND_URL}/student", page.text)
+        query = "?service=student.simulated-exam"
+        page = browser.get(f"{self.url}/app{query}", stop_at=TEAM_UI)
+        self.assertEqual(page.url, TEAM_UI + query, page.hops)
+        profile = browser.session.get(f"{self.url}/api/me{query}", timeout=10).json()
+        self.assertIn(student.first_name, profile["name"])
+        self.assertEqual(profile["panel_url"], f"{settings.FRONTEND_URL}/student")
         self.assertFalse(
             any(seen.is_keycloak_login for seen in browser.visited), "asked to sign in"
         )
         self.assertTrue(browser.cookie("gradian_token"))
-        again = browser.get(f"{self.url}/app")
-        self.assertEqual((again.status, len(again.hops)), (200, 1))
+        again = browser.get(f"{self.url}/app", stop_at=TEAM_UI)
+        self.assertEqual((again.url, len(again.hops)), (TEAM_UI, 1))
 
     @covers("SYS-AUTH-03", "SYS-INT-05")
     def test_without_a_session_the_person_signs_in_once_and_lands_on_the_group_page(self) -> None:
         professor = self.seeded("professor")
         browser = Browser()
-        login = browser.get(f"{self.url}/app")
+        login = browser.get(f"{self.url}/app", stop_at=TEAM_UI)
         self.assertTrue(login.is_keycloak_login, login.hops)
-        page = browser.submit_login(login, professor.mobile, env.require("SEED_DEFAULT_PASSWORD"))
-        self.assertEqual(page.status, 200, page.hops)
-        self.assertIn(f"{settings.FRONTEND_URL}/professor", page.text)
-        self.assertIn("professor", page.text)
+        page = browser.submit_login(
+            login, professor.mobile, env.require("SEED_DEFAULT_PASSWORD"), stop_at=TEAM_UI
+        )
+        self.assertEqual(page.url, TEAM_UI, page.hops)
+        profile = browser.session.get(f"{self.url}/api/me", timeout=10).json()
+        self.assertEqual(profile["panel_url"], f"{settings.FRONTEND_URL}/professor")
+        self.assertEqual(profile["role"], "professor")
 
     @covers("SYS-AUTH-03")
     def test_a_wrong_password_never_reaches_the_group_page(self) -> None:
         browser = Browser()
-        login = browser.get(f"{self.url}/app")
+        login = browser.get(f"{self.url}/app", stop_at=TEAM_UI)
         with self.assertRaises(AssertionError):
             browser.submit_login(login, self.seeded("student").mobile, "not-the-password")
         self.assertIsNone(browser.cookie("gradian_token"))
@@ -256,7 +263,7 @@ class ReferenceServiceTests(IntegrationTestCase):
         browser.sign_in_at_keycloak(
             student.mobile, env.require("SEED_DEFAULT_PASSWORD"), settings.FRONTEND_URL
         )
-        browser.get(f"{self.url}/app")
+        browser.get(f"{self.url}/app", stop_at=TEAM_UI)
         reply = browser.session.get(f"{self.url}/auth/logout", allow_redirects=False, timeout=15)
         self.assertEqual(reply.status_code, 302)
         self.assertIn("/protocol/openid-connect/logout", reply.headers["Location"])

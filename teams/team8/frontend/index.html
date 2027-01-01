@@ -1,5 +1,29 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
-  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Gradian - Team 8</title></head>
-  <body><main id="app"></main><script type="module" src="/src/main.js"></script></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>گرادیان | تیم ۸</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>گرادیان <span>تیم ۸</span></header>
+      <h1 id="service">ورود به سرویس</h1>
+      <p id="status" role="status">در حال بررسی وضعیت ورود…</p>
+      <section id="profile" hidden>
+        <dl>
+          <dt>نام کاربر</dt><dd id="name"></dd>
+          <dt>نقش</dt><dd id="role"></dd>
+          <dt>شماره تیم</dt><dd id="team"></dd>
+        </dl>
+      </section>
+      <nav>
+        <a id="login" hidden>ورود از طریق گرادیان</a>
+        <a id="panel" href="http://localhost:5173/">بازگشت به پنل</a>
+        <a id="logout" hidden>خروج از حساب</a>
+      </nav>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

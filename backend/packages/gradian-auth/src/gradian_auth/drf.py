@@ -16,13 +16,26 @@ from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 from rest_framework import status
-from rest_framework.authentication import BaseAuthentication, get_authorization_header
-from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
+from rest_framework.authentication import (
+    BaseAuthentication,
+    SessionAuthentication,
+    get_authorization_header,
+)
+from rest_framework.exceptions import (
+    APIException,
+    NotFound,
+    PermissionDenied,
+    ValidationError,
+)
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from gradian_auth.authenticate import AUTHENTICATE_HEADER, authenticate_token, parse_bearer
+from gradian_auth.authenticate import (
+    AUTHENTICATE_HEADER,
+    authenticate_token,
+    parse_bearer,
+)
 from gradian_auth.errors import MESSAGES, ApiError, error_body
 from gradian_auth.principals import Principal, ServicePrincipal, UserPrincipal
 
@@ -39,6 +52,21 @@ class KeycloakBearerAuthentication(BaseAuthentication):
         if token is None:
             return None
         return authenticate_token(token)
+
+    def authenticate_header(self, request: Request) -> str:
+        return AUTHENTICATE_HEADER
+
+
+class MiddlewareAuthentication(BaseAuthentication):
+    """Reuse the team middleware's verified principal for bearer and cookie requests."""
+
+    def authenticate(self, request: Request) -> tuple[Principal, dict[str, Any]] | None:
+        principal = getattr(request, "principal", None)
+        if principal is None:
+            return None
+        if not get_authorization_header(request):
+            SessionAuthentication().enforce_csrf(request)
+        return principal, getattr(request, "claims", None) or {}
 
     def authenticate_header(self, request: Request) -> str:
         return AUTHENTICATE_HEADER

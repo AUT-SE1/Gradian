@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 
 from gradian_auth import oidc
-from gradian_auth.cookies import TOKEN_COOKIE
+from gradian_auth.cookies import LOGOUT_COOKIE, TOKEN_COOKIE
 from gradian_auth.decorators import require_page_user
 from gradian_auth.principals import ServicePrincipal
 from gradian_testing.cases import AuthTestCase
@@ -232,6 +232,11 @@ class PageAccessTests(OidcTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], "/auth/login?next=%2Fpage%3Ftab%3D2")
 
+    def test_panel_logout_prevents_reuse_of_the_team_cookie(self) -> None:
+        self.with_cookie(roles=("student",))
+        self.client.cookies[LOGOUT_COOKIE] = "panel"
+        self.assertEqual(self.client.get("/page").status_code, 302)
+
     def test_a_signed_in_student_sees_the_page(self) -> None:
         self.with_cookie(roles=("student",))
         self.assertEqual(self.client.get("/page").status_code, 200)
@@ -288,6 +293,7 @@ class LogoutAndPanelTests(OidcTestCase):
         self.assertEqual(query["client_id"], ["gradian-core"])
         self.assertEqual(query["post_logout_redirect_uri"], ["http://frontend.test/"])
         self.assertEqual(response.cookies[TOKEN_COOKIE]["max-age"], 0)
+        self.assertEqual(response.cookies[LOGOUT_COOKIE].value, "team")
 
     def test_the_link_back_goes_to_the_persons_own_panel(self) -> None:
         for role in ("student", "professor", "admin"):
