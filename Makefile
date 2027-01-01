@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := all
 
 ALL_TEAMS       := 1 2 3 4 5 6 7 8 9 10
+TEAM            ?=
 TEAMS           ?=
 NET             ?= gradian
 COMPOSE         ?= docker compose
@@ -48,12 +49,26 @@ else
 endif
 
 ALL_ENVS := $(CORE_ENV) $(foreach n,$(ALL_TEAMS),$(addprefix teams/team$(n)/,backend/.env frontend/.env))
-team_cmd  = $(COMPOSE) --env-file teams/team$(1)/frontend/.env -f teams/team$(1)/docker-compose.yml
+team_secret = $(if $(wildcard backend/build/team-secrets),--env-file backend/build/team-secrets/team$(1).env)
+team_cmd  = $(COMPOSE) $(call team_secret,$(1)) --env-file teams/team$(1)/frontend/.env -f teams/team$(1)/docker-compose.yml
 team_each = @set -e; for n in $(1); do echo "==> team $$n: $(2)"; $(call team_cmd,$$n) $(2); done
 
 .PHONY: help all core teams start stop down reset check itest users format logs shell django-shell manage \
         env network tools-image seed realm up bootstrap lint typecheck test schema migrations packages dev-frontend check-service baseline perf
 
+TEAM_TARGETS := team-test team-logs team-shell team-migrate team-build team-check
+ifneq ($(filter $(TEAM_TARGETS),$(MAKECMDGOALS)),)
+  ifneq ($(words $(TEAM)),1)
+    $(error Specify one team number, for example TEAM=3)
+  endif
+  ifeq ($(filter $(ALL_TEAMS),$(TEAM)),)
+    $(error Unknown TEAM=$(TEAM). Valid: $(ALL_TEAMS))
+  endif
+endif
+TEAM_COMPOSE = $(call team_cmd,$(TEAM))
+TEAM_MANAGE = $(TEAM_COMPOSE) run --rm -T team$(TEAM) python manage.py
+
+.PHONY: $(TEAM_TARGETS)
 .PHONY: $(ALL_TEAMS)
 .NOTPARALLEL: start
 
@@ -118,6 +133,25 @@ users: $(TOOLS_DEPS) ## Write seeded user and group credentials to backend/build
 	@./backend/scripts/refuse_production.sh users
 	$(ROOT_TOOLS) python scripts/seed_credentials.py
 
+team-test: $(ALL_ENVS) realm ## Run a team's Django tests (TEAM=3)
+	$(TEAM_MANAGE) test
+
+team-logs: $(ALL_ENVS) ## Follow one team's service logs (TEAM=3)
+	$(TEAM_COMPOSE) logs -f
+
+team-shell: $(ALL_ENVS) ## Open a shell in a running team backend (TEAM=3)
+	$(TEAM_COMPOSE) exec $(EXEC_FLAGS) team$(TEAM) sh
+
+team-migrate: $(ALL_ENVS) realm ## Apply one team's migrations (TEAM=3)
+	$(TEAM_MANAGE) migrate --noinput
+
+team-build: $(ALL_ENVS) ## Build one team's images (TEAM=3)
+	$(TEAM_COMPOSE) build
+
+team-check: $(ALL_ENVS) $(TOOLS_DEPS) ## Check a running team against Keycloak (TEAM=3)
+	$(ROOT_TOOLS) python scripts/check_service.py --url http://team$(TEAM):$$((8000 + $(TEAM))) \
+	    --group $(TEAM) --page-path /app --restricted-path /staff --allowed-roles professor,admin
+
 format: $(TOOLS_DEPS) ## Apply ruff formatting and fixes (changes files)
 	$(CORE_TOOLS) ruff format $(PY_PATHS)
 	$(CORE_TOOLS) ruff check --fix $(PY_PATHS)
@@ -155,7 +189,7 @@ seed: $(TOOLS_DEPS) ## (step) Generate the fixtures (users, services, landing, w
 realm: $(TOOLS_DEPS) ## (step) Render backend/build/realm-gradian.json, the Keycloak import file
 	@./backend/scripts/refuse_production.sh realm
 	@mkdir -p backend/build
-	$(ROOT_TOOLS) python scripts/render_realm.py
+	$(ROOT_TOOLS) python scripts/render_realm.py --team-env build/team-secrets
 
 up: $(ALL_ENVS) realm ## (step) Start Core, Keycloak, PostgreSQL, frontend, and selected teams
 	$(STACK_COMPOSE) --profile dev-frontend stop dev-frontend

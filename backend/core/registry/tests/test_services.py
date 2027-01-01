@@ -118,12 +118,14 @@ class UnavailableTests(ApiTestCase):
 class SharedServiceTests(ApiTestCase):
     def test_editing_one_of_two_shared_entries_leaves_the_other_alone(self) -> None:
         seed.load_services()
+        professor = ServiceEntry.objects.get(key="professor.private-class")
+        original = professor.target_url, professor.mode
         shared = "https://private-class.example"
         ServiceEntry.objects.filter(key="student.private-class").update(
             target_url=f"{shared}/student", mode=Mode.REDIRECT
         )
-        professor = ServiceEntry.objects.get(key="professor.private-class")
-        self.assertEqual((professor.target_url, professor.mode), ("", Mode.REDIRECT))
+        professor.refresh_from_db()
+        self.assertEqual((professor.target_url, professor.mode), original)
 
     def test_the_shared_services_exist_as_separate_rows_in_each_panel(self) -> None:
         seed.load_services()

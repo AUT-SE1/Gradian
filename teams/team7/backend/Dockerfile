@@ -8,4 +8,4 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir /tmp/packages/gradian-keycloak /tmp/packages/gradian-auth
 COPY . .
 EXPOSE 8007
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8007"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec python manage.py runserver --insecure 0.0.0.0:8007"]

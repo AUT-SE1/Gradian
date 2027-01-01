@@ -170,6 +170,8 @@ async function retryCallback(flow: AuthFlow) {
 }
 
 async function logout(idToken?: string) {
+  // The team login cookie is HttpOnly. Invalidate it until the next OIDC callback.
+  document.cookie = 'gradian_logout=panel; Path=/; Max-Age=600; SameSite=Lax';
   sessionStorage.removeItem(PKCE_VERIFIER_KEY);
   sessionStorage.removeItem(OIDC_STATE_KEY);
   sessionStorage.removeItem(OIDC_FLOW_KEY);

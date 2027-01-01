@@ -17,6 +17,7 @@ import copy
 import json
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from envfile import is_production
@@ -24,6 +25,7 @@ from envfile import setting as env_setting
 from seed_generate import (
     Seed,
     SeedError,
+    client_secret,
     load_seed,
     realm_users,
     service_clients,
@@ -78,6 +80,7 @@ def main() -> int:
         "--user-profile", type=Path, default=ROOT / "keycloak" / "user-profile.json"
     )
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "realm-gradian.json")
+    parser.add_argument("--team-env", type=Path, help="Compose substitutions for local teams")
     args = parser.parse_args()
 
     if is_production(ROOT):
@@ -105,6 +108,16 @@ def main() -> int:
     args.out.write_text(
         json.dumps(realm, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    if args.team_env:
+        args.team_env.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for group in seed.groups:
+            path = args.team_env / f"team{group.number}.env"
+            secret = client_secret(password, group.client_id)
+            with NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=args.team_env, delete=False
+            ) as temp:
+                temp.write(f"GRADIAN_SEED_SECRET={secret}\n")
+            Path(temp.name).replace(path)
     print(f"wrote {args.out}")
     return 0
 

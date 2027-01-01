@@ -154,6 +154,28 @@ class RealmTests(unittest.TestCase):
                 for field in ("email", "firstName", "lastName"):
                     self.assertTrue(user[field])
 
+    def test_compose_only_receives_its_own_realm_secret(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "render_realm.py"),
+                    "--out",
+                    str(output / "realm.json"),
+                    "--team-env",
+                    str(output),
+                ],
+                env={**os.environ, "ENVIRONMENT": "test", "SEED_DEFAULT_PASSWORD": PASSWORD},
+                check=True,
+                capture_output=True,
+            )
+            for group in self.seed.groups:
+                path = output / f"team{group.number}.env"
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                expected = self.clients[group.client_id]["secret"]
+                self.assertEqual(path.read_text().strip(), f"GRADIAN_SEED_SECRET={expected}")
+
     def test_the_realm_needs_a_password(self) -> None:
         with self.assertRaises(ValueError):
             render_realm.render(
@@ -350,9 +372,12 @@ class ServiceContentTests(unittest.TestCase):
         for panel, values in orders.items():
             self.assertEqual(values, list(range(1, len(values) + 1)), panel)
 
-    def test_nothing_is_connected_yet_and_every_entry_names_a_group(self) -> None:
+    def test_every_entry_redirects_through_its_own_group(self) -> None:
         for entry in seed_generate.load_content(ROOT).services:
-            self.assertEqual(entry["target_url"], "")
+            port = 8000 + entry["owner_group"]
+            self.assertEqual(
+                entry["target_url"], f"http://localhost:{port}/app?service={entry['key']}"
+            )
             self.assertEqual(entry["mode"], "redirect")
             self.assertIsInstance(entry["owner_group"], int)
 

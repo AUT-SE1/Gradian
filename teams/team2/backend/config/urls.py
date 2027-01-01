@@ -1,10 +1,8 @@
-from core import views
+from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    path("health", views.health),
+    path("admin/", admin.site.urls),
     path("auth/", include("gradian_auth.oidc_urls")),
-    path("app", views.app),
-    path("staff", views.staff),
-    path("", views.index),
+    path("", include("core.urls")),
 ]
